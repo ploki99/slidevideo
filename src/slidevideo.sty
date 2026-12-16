@@ -1,0 +1,134 @@
+\NeedsTeXFormat{LaTeX2e}[2022-06-01]
+\ProvidesPackage{slidevideo}[2026/12/15 v0.5 Embedded MP4 and frame sequences for pdfLaTeX]
+\RequirePackage{iftex}
+\RequirePDFTeX
+\RequirePackage{graphicx}
+\RequirePackage{animate}
+\ifnum\pdfoutput<1
+  \PackageError{slidevideo}{PDF output required}{Compile with pdflatex in PDF mode.}
+  \expandafter\endinput
+\fi
+
+% RichMedia is an Adobe extension to PDF 1.7.
+\ifnum\pdfminorversion<7 \pdfminorversion=7\relax\fi
+\pdfcatalog{/Extensions << /ADBE << /BaseVersion /1.7 /ExtensionLevel 3 >> >>}
+
+% Package defaults are inherited locally by each command.
+\ExplSyntaxOn
+\keys_define:nn {slidevideo}
+  {
+    width .tl_set:N = \sv@width,
+    width .initial:n = .85\linewidth,
+    autoplay .bool_set:N = \l_sv_autoplay_bool,
+    loop .bool_set:N = \l_sv_loop_bool
+  }
+\ProcessKeyOptions[slidevideo]
+\keys_define:nn {slidevideo/frames}
+  {
+    .inherit:n = {slidevideo},
+    fps .tl_set:N = \sv@fps,
+    fps .initial:n = 20,
+    first .tl_set:N = \sv@first,
+    last .tl_set:N = \sv@last
+  }
+\cs_new_protected:Npn \sv@videooptions #1
+  {
+    \keys_set:nn {slidevideo} {#1}
+    \edef\sv@activation{\bool_if:NTF \l_sv_autoplay_bool {/PO} {/XA}}
+    \edef\sv@repeat{\bool_if:NT \l_sv_loop_bool {\string&loop=true}}
+  }
+\cs_new_protected:Npn \sv@frameoptions #1#2
+  {
+    % Pass method, poster, every, type and other drawing options to animate.
+    \keys_set_known:nnN {slidevideo/frames} {#1} \sv@extra
+    \tl_set:Nx \sv@base {#2}
+    \regex_replace_once:nnN { \.pdf \Z } {} \sv@base
+    \edef\sv@autoplay{\bool_if:NTF \l_sv_autoplay_bool {true} {false}}
+    \edef\sv@loop{\bool_if:NTF \l_sv_loop_bool {true} {false}}
+  }
+\ExplSyntaxOff
+\newsavebox{\sv@poster}
+
+% Keep a single file specification per path, including across Beamer overlays.
+\newcommand{\sv@embed}[1]{%
+  \edef\sv@hash{\pdfmdfivesum{#1}}%
+  \ifcsname sv@file@\sv@hash\endcsname\else
+    \begingroup
+      \pdfcompresslevel=0\relax
+      \immediate\pdfobj stream attr {
+        /Type /EmbeddedFile /Subtype /video\string##2Fmp4
+        /Params << /Size \pdffilesize{#1} >> } file {#1}%
+    \endgroup
+    \edef\sv@stream{\the\pdflastobj\space 0 R}%
+    \immediate\pdfobj{<< /Type /Filespec /F (clip.mp4) /UF (clip.mp4)
+      /EF << /F \sv@stream\space /UF \sv@stream >> >>}%
+    \expandafter\xdef\csname sv@file@\sv@hash\endcsname{\the\pdflastobj\space 0 R}%
+  \fi
+  \edef\sv@file{\csname sv@file@\sv@hash\endcsname}%
+}
+
+\newcommand{\sv@annotate}{%
+  \immediate\pdfobj{<< /Type /RichMediaInstance /Subtype /Video
+    /Asset \sv@file\space
+    /Params << /Type /RichMediaParams /FlashVars (source=clip.mp4\sv@repeat) >> >>}%
+  \edef\sv@instance{\the\pdflastobj\space 0 R}%
+  \immediate\pdfobj{<< /Type /RichMediaConfiguration /Subtype /Video
+    /Instances [\sv@instance] >>}%
+  \edef\sv@config{\the\pdflastobj\space 0 R}%
+  \immediate\pdfobj{<< /Type /RichMediaContent
+    /Assets << /Names [(clip.mp4) \sv@file] >> /Configurations [\sv@config] >>}%
+  \edef\sv@content{\the\pdflastobj\space 0 R}%
+  \immediate\pdfobj{<< /Type /RichMediaSettings
+    /Activation << /Condition \sv@activation /Configuration \sv@config
+      /Presentation << /Style /Embedded >> >>
+    /Deactivation << /Condition /PC >> >>}%
+  \edef\sv@settings{\the\pdflastobj\space 0 R}%
+  % Use exactly the same form for the annotation and the static page.
+  \edef\sv@w{\the\wd\sv@poster}\edef\sv@h{\the\ht\sv@poster}%
+  \immediate\pdfxform\sv@poster
+  \edef\sv@form{\the\pdflastxform}%
+  \hbox{%
+    \pdfannot width \sv@w\space height \sv@h\space depth 0pt {
+      /Subtype /RichMedia /F 4 /BS << /W 0 >>
+      /AP << /N \sv@form\space 0 R >> /RichMediaContent \sv@content
+      /RichMediaSettings \sv@settings}%
+    \pdfrefxform\sv@form\relax}%
+}
+
+\newcommand{\slidevideo}[3][]{%
+  \begingroup
+  \sv@videooptions{#1}%
+  \leavevmode
+  \sbox{\sv@poster}{\includegraphics[width=\sv@width]{#2}}%
+  \IfFileExists{#3}{%
+    \sv@embed{#3}%
+    \sv@annotate
+  }{%
+    \PackageError{slidevideo}{Missing video #3}{Check the path to the MP4 file.}%
+    \usebox{\sv@poster}%
+  }%
+  \endgroup
+}
+
+\newsavebox{\sv@animation}
+\newcount\sv@sequence
+\newcommand{\slideframes}[2][]{%
+  \begingroup
+  \sv@frameoptions{#1}{#2}%
+  \leavevmode
+  \global\advance\sv@sequence by 1
+  \edef\sv@label{slidevideo\the\sv@sequence}%
+  \sbox{\sv@animation}{%
+    \expandafter\animategraphics\expanded{[method=icon,width=\sv@width,
+      autoplay=\sv@autoplay,loop=\sv@loop,\unexpanded\expandafter{\sv@extra},
+      label=\sv@label]{\sv@fps}{\sv@base}{\sv@first}{\sv@last}}}%
+  % Okular handles a link in presentation mode and the widget in form mode.
+  \hbox{%
+    \pdfannot width \wd\sv@animation height \ht\sv@animation depth \dp\sv@animation {
+      /Subtype /Link /H /N /Border [0 0 0]
+      /A << /S /JavaScript /JS (if (anim['\sv@label'].isPlaying)
+        {anim['\sv@label'].pause();} else {anim['\sv@label'].playFwd();}) >>}%
+    \usebox{\sv@animation}}%
+  \endgroup
+}
+\endinput

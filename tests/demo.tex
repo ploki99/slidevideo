@@ -1,0 +1,58 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[autoplay,loop,width=\linewidth]{slidevideo}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{10283E}
+\definecolor{teal}{HTML}{00756D}
+\definecolor{muted}{HTML}{4A6378}
+\setbeamercolor{normal text}{fg=ink}
+
+\newcommand{\heading}[2]{%
+  {\footnotesize\color{teal}\bfseries SLIDEVIDEO\enspace / \enspace PLAYBACK TEST
+    \hfill \ifnum\value{framenumber}<10 0\fi\insertframenumber\enspace / \enspace \inserttotalframenumber\par}
+  \vspace{.15cm}
+  {\Large\bfseries\strut #1\par}
+  {\small\color{muted}\strut #2\par}
+  \vspace{.24cm}}
+\newcommand{\playbacksettings}[1]{%
+  \par\vspace{.18cm}
+  {\footnotesize\color{teal}\bfseries #1 fps\enspace / \enspace 6 seconds
+    \hfill Autoplay on\enspace / \enspace Loop on\par}}
+
+\newcommand{\playbackset}[1]{%
+  \begin{frame}[plain]
+    \heading{Embedded video}{The PDF contains an H.264 video and a static poster.}
+    \slidevideo{build/assets/pulse-#1.pdf}{build/assets/pulse-#1.mp4}
+    \playbacksettings{#1}
+  \end{frame}
+
+  \begin{frame}[plain]
+    \heading{Vector frames \textnormal{/ Icon}}{One visible button changes its icon at each step.}
+    % Exercise the package defaults on slide 6.
+    \ifnum#1=20
+      \slideframes{build/assets/pulse-#1.pdf}
+    \else
+      \slideframes[fps=#1]{build/assets/pulse-#1.pdf}
+    \fi
+    \playbacksettings{#1}
+  \end{frame}
+
+  \begin{frame}[plain]
+    \heading{Vector frames \textnormal{/ Widget}}{Each frame has its own form field. Only one field is visible at a time.}
+    \slideframes[method=widget,fps=#1]{build/assets/pulse-#1.pdf}
+    \playbacksettings{#1}
+  \end{frame}
+
+  \begin{frame}[plain]
+    \heading{Vector frames \textnormal{/ OCG}}{Each frame occupies a separate PDF layer. Only one layer is visible at a time.}
+    \slideframes[method=ocg,fps=#1]{build/assets/pulse-#1.pdf}
+    \playbacksettings{#1}
+  \end{frame}
+}
+
+\begin{document}
+\playbackset{15}
+\playbackset{20}
+\playbackset{30}
+\end{document}

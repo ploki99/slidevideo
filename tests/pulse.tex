@@ -1,0 +1,39 @@
+% Source frames for both the MP4 and the three vector animations.
+\documentclass[tikz,multi=tikzpicture,border=0pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\definecolor{navy}{HTML}{10283E}
+\definecolor{gridline}{HTML}{2A455C}
+\definecolor{axis}{HTML}{BDD1E0}
+\definecolor{mint}{HTML}{54E5D0}
+\definecolor{peak}{HTML}{FFB569}
+
+\providecommand{\pulsefps}{20}
+\pgfmathtruncatemacro{\lastframe}{6*\pulsefps-1}
+\begin{document}
+\sffamily
+\foreach \i in {0,...,\lastframe}{%
+  \pgfmathsetmacro{\timevalue}{\i/\pulsefps}
+  \pgfmathsetmacro{\centerx}{0.2+0.1*\timevalue}
+  \begin{tikzpicture}[x=1cm,y=1cm]
+    \fill[navy] (0,0) rectangle (16,6.4);
+    \node[anchor=west,axis] at (1,5.75) {Initial profile};
+    \node[anchor=west,mint,font=\bfseries] at (4.6,5.75) {Moving pulse};
+    \node[anchor=east,white,font=\ttfamily] at (15.25,5.75)
+      {t = \pgfmathprintnumber[fixed,fixed zerofill,precision=2]{\timevalue} s};
+    \begin{scope}[shift={(1.2,.9)},x=14cm,y=4cm]
+      \foreach \x in {0,0.2,0.4,0.6,0.8,1}
+        \draw[gridline] (\x,1.08) -- (\x,0) node[below=4pt,axis] {\x};
+      \foreach \y in {0,0.5,1}
+        \draw[gridline] (1,\y) -- (0,\y) node[left=4pt,axis] {\y};
+      \clip (0,-.02) rectangle (1,1.08);
+      \foreach \p/\style in {.2/initial,\centerx/current}{
+        \draw[initial/.style={axis,dashed,line width=1pt},
+              current/.style={mint,line width=1.6pt},\style]
+          (0,0) -- plot[smooth,domain=-3.5:3.5,samples=51] ({\p+.072*\x},{exp(-\x*\x)}) -- (1,0);
+      }
+      \fill[peak] (\centerx,1) circle[radius=2.6pt];
+    \end{scope}
+  \end{tikzpicture}%
+}
+\end{document}
