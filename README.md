@@ -1,8 +1,14 @@
 # slidevideo
 
+[![License: MIT](https://img.shields.io/badge/license-MIT-00756D)](LICENSE)
+[![Package version: v0.5](https://img.shields.io/badge/version-v0.5-24628D)](src/slidevideo.sty)
+[![Tests](https://github.com/ploki99/slidevideo/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/ploki99/slidevideo/actions/workflows/tests.yml)
+
 **[Installation guide (INSTALL.md)](INSTALL.md)** · [Quick start](#quick-start) · [Playback options](#playback-options) · [Demo](#build-the-demo)
 
-Embed an MP4 or animate a sequence of images in a Beamer presentation with **pdfLaTeX**. The compiled PDF contains the media, so you only need to share one file.
+Embed videos and vector animations in Beamer slides with **pdfLaTeX**. Share a single PDF with all media included.
+
+[![A pulse moves across the plot over six seconds while the dashed curve marks its starting position.](docs/preview.gif)](#compare-the-slides)
 
 - Use [`\slidevideo`](#embed-a-video) for footage or sound. The MP4 keeps its original frame rate.
 - Use [`\slideframes`](#animate-a-sequence-of-images) for plots and simulations. PDF frames preserve vector artwork. Numbered PNG and JPEG files also work.
@@ -139,6 +145,8 @@ Run `make` **once** from the repository root, then open `build/demo.pdf` in a de
 Make prints one line per build step and saves the full output in `build/logs/`. If a step fails, it prints the last lines of the relevant log and its path. Both pdfLaTeX passes for the slide deck appear in `build/logs/demo.pdf.log`.
 
 [tests/pulse.tex](tests/pulse.tex) draws a moving pulse with TikZ. Make compiles it once per frame rate, producing one PDF page per instant in `build/assets/`. It renders those same pages into an H.264 MP4. [tests/demo.tex](tests/demo.tex) embeds the video and the three vector animations for each rate.
+
+Run `make preview` to regenerate the GIF at the top of this page from the 20 fps vector frames.
 
 ### Compare the slides
 

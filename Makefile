@@ -4,7 +4,7 @@ PDFLATEX = pdflatex -interaction=nonstopmode -halt-on-error -file-line-error
 RATES := 15 20 30
 ASSETS := $(foreach fps,$(RATES),build/assets/pulse-$(fps).pdf build/assets/pulse-$(fps).mp4)
 
-.PHONY: all install install-link uninstall test clean
+.PHONY: all install install-link uninstall preview test clean
 .DELETE_ON_ERROR:
 all: build/demo.pdf
 	@echo "Demo ready at $<"
@@ -61,6 +61,14 @@ build/assets/pulse-%.mp4: build/assets/pulse-%.pdf
 	$(call run,Encoding video at $* fps,pdftoppm -scale-to-x 1280 -scale-to-y 512 $< | \
 		ffmpeg -nostats -y -f image2pipe -framerate $* -vcodec ppm -i - \
 		-c:v libx264 -pix_fmt yuv420p -crf 16 -vf setsar=1 $@)
+
+preview: build/assets/pulse-20.pdf
+	$(call run,Rendering the README preview,pdftoppm -scale-to-x 960 -scale-to-y 384 $< | \
+		ffmpeg -nostats -y -f image2pipe -framerate 20 -vcodec ppm -i - \
+		-filter_complex 'split[frames][colors];[colors]palettegen[palette];[frames][palette]paletteuse=dither=none:diff_mode=rectangle' \
+		-loop 0 build/preview.gif)
+	@mkdir -p docs
+	@mv build/preview.gif docs/preview.gif
 
 build/demo.pdf: export TEXINPUTS := ./src:$(TEXINPUTS):
 build/demo.pdf: tests/demo.tex src/slidevideo.sty $(ASSETS)
